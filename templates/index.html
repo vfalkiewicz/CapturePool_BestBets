@@ -538,7 +538,7 @@ function renderMatchups() {
           <span class="label">Spread (your team's line)</span>
           <div class="input-group input-group-sm">
             <span class="input-group-text" style="background:var(--mid);border-color:var(--border);color:var(--muted);">${esc(team.name?.split(' ')[0]||'Team')}</span>
-            <input type="number" class="form-control form-control-sm" step="any" inputmode="decimal"
+            <input type="number" class="form-control form-control-sm" step="any" inputmode="text"
               id="spread-input-${i}"
               value="${spread ?? ''}"
               oninput="updateMatchup(${i},'spread',this.value)"
