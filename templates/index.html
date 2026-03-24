@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capture Pool Best Bets</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root {
+  --orange:#e8760a; --dark:#111827; --mid:#1e2536; --card:#252d3f;
+  --border:#374151; --text:#f1f5f9; --muted:#94a3b8;
+  --green:#34d399; --red:#f87171; --yellow:#fbbf24; --blue:#60a5fa;
+  --bright:#ffffff;
+}
+* { box-sizing:border-box; }
+body { background:var(--dark); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; }
+.navbar { background:var(--mid)!important; border-bottom:1px solid var(--border); }
+.brand  { color:var(--orange)!important; font-weight:700; font-size:1.2rem; }
+.card   { background:var(--card); border:1px solid var(--border); border-radius:12px; }
+.card-header { background:rgba(255,255,255,.06); border-bottom:1px solid var(--border); padding:.85rem 1.1rem; font-weight:600; color:var(--bright); }
+.form-control,.form-select { background:var(--mid); border-color:var(--border); color:var(--bright); border-radius:8px; }
+.form-control:focus,.form-select:focus { background:var(--mid); border-color:var(--orange); color:var(--bright); box-shadow:0 0 0 3px rgba(232,118,10,.2); }
+.form-control::placeholder { color:var(--muted); }
+.btn-orange { background:var(--orange); border:none; color:#fff; border-radius:8px; font-weight:600; }
+.btn-orange:hover { background:#c96709; color:#fff; }
+.btn-ghost  { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:8px; }
+.btn-ghost:hover { background:var(--border); color:var(--text); }
+.seed-badge { display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--orange); color:#fff; font-size:.7rem; font-weight:700; flex-shrink:0; }
+.label { font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:4px; display:block; }
+hr { border-color:var(--border); opacity:1; }
+/* Role pills */
+.fav-pill { background:rgba(52,211,153,.18); color:var(--green); border-radius:6px; padding:3px 10px; font-size:.75rem; font-weight:700; }
+.dog-pill { background:rgba(248,113,113,.18); color:var(--red);  border-radius:6px; padding:3px 10px; font-size:.75rem; font-weight:700; }
+/* EV number */
+.ev-big   { font-size:2rem; font-weight:800; line-height:1; }
+.ev-med   { font-size:1.25rem; font-weight:700; }
+/* Scenario bars */
+.scenario-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:.82rem; color:var(--text); }
+.scenario-bar { flex:1; height:7px; border-radius:4px; background:var(--border); overflow:hidden; }
+.scenario-fill { height:100%; border-radius:4px; }
+.fill-green { background:var(--green); }
+.fill-yellow{ background:var(--yellow); }
+.fill-red   { background:var(--red); }
+.fill-muted { background:var(--muted); }
+/* Toast */
+.toast-wrap { position:fixed; top:16px; right:16px; z-index:9999; }
+/* Team matchup card */
+.matchup-card { border:1px solid var(--border); border-radius:10px; padding:1.15rem; background:rgba(255,255,255,.035); margin-bottom:1rem; }
+.matchup-card.highlighted { border-color:var(--orange); background:rgba(232,118,10,.04); }
+/* Result card */
+.result-card { border-left:4px solid var(--border); }
+.result-card.rank-1 { border-left-color:var(--green); }
+.result-card.rank-2 { border-left-color:var(--yellow); }
+/* Team chip */
+.chip { display:inline-flex; align-items:center; gap:5px; background:rgba(255,255,255,.1); border-radius:20px; padding:4px 12px 4px 6px; font-size:.82rem; font-weight:600; color:var(--bright); }
+/* Modal */
+.modal-content { background:var(--card); border:1px solid var(--border); color:var(--text); }
+.modal-header,.modal-footer { border-color:var(--border); }
+.modal-title { color:var(--bright); }
+.btn-close { filter:invert(1); }
+/* History */
+.history-item { background:var(--mid); border-radius:8px; padding:.75rem 1rem; margin-bottom:.6rem; }
+/* Insights box */
+.insight-box { background:rgba(96,165,250,.1); border:1px solid rgba(96,165,250,.25); border-radius:8px; padding:.85rem 1.1rem; font-size:.84rem; color:var(--text); line-height:1.5; }
+.insight-box strong { color:var(--bright); }
+.insight-box em { color:var(--yellow); font-style:normal; font-weight:600; }
+.insight-box code { background:rgba(255,255,255,.1); padding:1px 5px; border-radius:4px; font-size:.8rem; color:var(--yellow); }
+/* Progress bar override */
+.progress { background:var(--border); border-radius:4px; }
+/* Portfolio team row */
+.portfolio-row { background:var(--mid); border:1px solid var(--border); transition:border-color .15s; }
+.portfolio-row:hover { border-color:var(--orange); }
+.portfolio-row .team-name { color:var(--bright); font-size:.95rem; font-weight:600; }
+.portfolio-row .team-region { color:var(--muted); font-size:.72rem; }
+/* Matchup team name */
+.matchup-team-name { color:var(--bright); font-size:1rem; font-weight:700; }
+/* Stats */
+.stat-value { font-size:1.1rem; }
+</style>
+</head>
+<body>
+
+<nav class="navbar sticky-top">
+  <div class="container-fluid px-4 d-flex justify-content-between align-items-center">
+    <span class="brand"><i class="bi bi-bullseye me-2"></i>Capture Pool Best Bets</span>
+    <div class="d-flex align-items-center gap-2">
+      <span id="roundBadge" class="badge bg-warning text-dark fs-6 fw-semibold px-3 py-2"></span>
+      <button class="btn btn-ghost btn-sm" onclick="openSettings()"><i class="bi bi-gear"></i></button>
+    </div>
+  </div>
+</nav>
+
+<div class="toast-wrap">
+  <div id="toast" class="toast align-items-center border-0" role="alert">
+    <div class="d-flex">
+      <div class="toast-body" id="toastMsg"></div>
+      <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+</div>
+
+<div class="container-fluid px-4 py-4" style="max-width:1380px;">
+<div class="row g-4">
+
+<!-- ══ LEFT PANEL ══════════════════════════════════════════════════════════ -->
+<div class="col-xl-4 col-lg-5">
+
+  <!-- Portfolio -->
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-collection-fill me-2 text-warning"></i>My Portfolio</span>
+      <button class="btn btn-orange btn-sm px-3" onclick="showAddTeamModal()"><i class="bi bi-plus me-1"></i>Add Team</button>
+    </div>
+    <div class="card-body p-3" id="portfolioBody"></div>
+    <div class="border-top p-3" style="border-color:var(--border)!important;">
+      <div class="row text-center g-0">
+        <div class="col-4">
+          <div class="label">Total EV</div>
+          <div class="fw-bold text-warning stat-value" id="statEV">—</div>
+        </div>
+        <div class="col-4">
+          <div class="label">Champ %</div>
+          <div class="fw-bold text-success stat-value" id="statChamp">—</div>
+        </div>
+        <div class="col-4">
+          <div class="label">Pool Win Est.</div>
+          <div class="fw-bold text-info stat-value" id="statPool">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pool Settings -->
+  <div class="card mb-4">
+    <div class="card-header"><i class="bi bi-sliders me-2 text-info"></i>Pool Settings</div>
+    <div class="card-body p-3">
+      <div class="mb-2">
+        <span class="label">Current Round</span>
+        <select class="form-select form-select-sm" id="selRound" onchange="onRoundChange()">
+          {% for r in round_options %}<option value="{{ r.key }}">{{ r.label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="row g-2 mb-2">
+        <div class="col-6"><span class="label">Pool Size (players)</span>
+          <input type="number" class="form-control form-control-sm" id="inpPoolSize" min="2" max="500"></div>
+        <div class="col-6"><span class="label">Entry Fee ($)</span>
+          <input type="number" class="form-control form-control-sm" id="inpEntryFee" min="0"></div>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-4"><span class="label">1st Prize</span>
+          <input type="number" class="form-control form-control-sm" id="inpPrize1"></div>
+        <div class="col-4"><span class="label">2nd Prize</span>
+          <input type="number" class="form-control form-control-sm" id="inpPrize2"></div>
+        <div class="col-4"><span class="label">3rd Prize</span>
+          <input type="number" class="form-control form-control-sm" id="inpPrize3"></div>
+      </div>
+      <button class="btn btn-orange w-100 btn-sm" onclick="saveAndAnalyze()">
+        <i class="bi bi-lightning-charge-fill me-1"></i>Save &amp; Re-Analyze
+      </button>
+    </div>
+  </div>
+
+  <!-- Round History -->
+  <div class="card">
+    <div class="card-header"><i class="bi bi-clock-history me-2 text-secondary"></i>Round History</div>
+    <div class="card-body p-3" id="historyBody">
+      <div class="text-muted text-center small py-2" id="historyEmpty">No completed rounds yet.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ RIGHT PANEL ═════════════════════════════════════════════════════════ -->
+<div class="col-xl-8 col-lg-7">
+
+  <!-- Matchup Setup -->
+  <div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span><i class="bi bi-calendar3-event me-2 text-success"></i>This Round — My Teams' Matchups</span>
+      <button class="btn btn-orange btn-sm px-3" onclick="saveAndAnalyze()">
+        <i class="bi bi-graph-up me-1"></i>Analyze
+      </button>
+    </div>
+    <div class="card-body p-3">
+      <div class="insight-box mb-3">
+        <i class="bi bi-info-circle-fill me-2 text-info"></i>
+        <strong>How it works:</strong> For each team you hold, enter their opponent and the spread
+        <em>from your team's perspective</em>. Negative spread = your team is the favorite.
+        Positive = your team is the underdog.
+      </div>
+      <div id="matchupsContainer"></div>
+      <div class="text-center text-muted py-3" id="matchupsEmpty" style="display:none;">
+        <i class="bi bi-plus-circle display-6 d-block mb-2 opacity-25"></i>
+        Add teams to your portfolio to set up matchups.
+      </div>
+    </div>
+  </div>
+
+  <!-- Analysis Results -->
+  <div id="resultsSection" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h5 class="mb-0 fw-bold"><i class="bi bi-graph-up-arrow me-2 text-warning"></i>Analysis &amp; EV Breakdown</h5>
+      <span class="label mb-0">sorted by slot expected value</span>
+    </div>
+    <div id="resultsContainer"></div>
+  </div>
+
+  <!-- Hedging Strategy -->
+  <div id="hedgeSection" style="display:none;">
+    <div class="d-flex justify-content-between align-items-center mb-3 mt-4">
+      <h5 class="mb-0 fw-bold"><i class="bi bi-shield-check me-2 text-success"></i>Hedging Strategy</h5>
+      <span class="label mb-0">optimal bet sizing</span>
+    </div>
+
+    <!-- Hedge Controls -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-sliders2 me-2 text-info"></i>Hedge Settings</span>
+        <span class="label mb-0" id="hedgePctLabel">100% hedge</span>
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-4 align-items-center">
+          <div class="col-md-7">
+            <span class="label">Hedge Aggressiveness</span>
+            <input type="range" class="form-range" id="hedgeSlider" min="0" max="100" value="100" oninput="onHedgeSliderChange()">
+            <div class="d-flex justify-content-between" style="font-size:.7rem;color:var(--muted);">
+              <span>0% — No hedge (max upside)</span>
+              <span>100% — Full hedge (equalize)</span>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <span class="label">Bet Odds (American)</span>
+            <input type="number" class="form-control form-control-sm" id="hedgeOdds" value="-110" onchange="onHedgeOddsChange()">
+          </div>
+          <div class="col-md-2">
+            <span class="label">Payout Ratio</span>
+            <div class="ev-med text-info" id="payoutRatioDisplay">0.909x</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommended Bets -->
+    <div class="card mb-4" id="hedgeBetsCard">
+      <div class="card-header">
+        <i class="bi bi-cash-coin me-2 text-warning"></i>Recommended Hedge Bets
+      </div>
+      <div class="card-body p-0" id="hedgeBetsBody"></div>
+    </div>
+
+    <!-- Scenario Matrix -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-grid-3x3-gap me-2 text-blue"></i>Scenario Matrix — All Possible Outcomes
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-dark table-hover mb-0" style="font-size:.84rem;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border);">
+                <th style="color:var(--muted);font-weight:600;">Scenario</th>
+                <th style="color:var(--muted);font-weight:600;">Prob</th>
+                <th class="text-end" style="color:var(--muted);font-weight:600;">Pool Value</th>
+                <th class="text-end" style="color:var(--muted);font-weight:600;">Unhedged P&amp;L</th>
+                <th class="text-end" style="color:var(--muted);font-weight:600;">Hedge P&amp;L</th>
+                <th class="text-end" style="color:var(--bright);font-weight:700;">Net (Hedged)</th>
+              </tr>
+            </thead>
+            <tbody id="scenarioTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card mb-4">
+      <div class="card-header">
+        <i class="bi bi-bar-chart-line me-2 text-warning"></i>P&amp;L Summary
+      </div>
+      <div class="card-body p-4">
+        <div class="row g-4 text-center">
+          <div class="col-6 col-md-3">
+            <div class="label">Without Hedging</div>
+            <div class="label mt-2">Best Case</div>
+            <div class="ev-med text-success" id="sumBestUnh">—</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="label">&nbsp;</div>
+            <div class="label mt-2">Worst Case</div>
+            <div class="ev-med text-danger" id="sumWorstUnh">—</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="label">With Hedging</div>
+            <div class="label mt-2">Best Case</div>
+            <div class="ev-med text-success" id="sumBestH">—</div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="label">&nbsp;</div>
+            <div class="label mt-2">Worst Case</div>
+            <div class="ev-med" id="sumWorstH" style="color:var(--yellow);">—</div>
+          </div>
+        </div>
+        <hr>
+        <div class="row g-4 text-center">
+          <div class="col-6">
+            <div class="label">Expected Value (No Hedge)</div>
+            <div class="ev-big" id="sumEVUnh" style="color:var(--bright);">—</div>
+          </div>
+          <div class="col-6">
+            <div class="label">Expected Value (Hedged)</div>
+            <div class="ev-big text-warning" id="sumEVH">—</div>
+          </div>
+        </div>
+        <div id="hedgeInsight" class="insight-box mt-4"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<!-- ══ ADD TEAM MODAL ═══════════════════════════════════════════════════════ -->
+<div class="modal fade" id="addTeamModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-bottom-0">
+        <h5 class="modal-title">Add Team to Portfolio</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <span class="label">Team Name</span>
+          <input type="text" class="form-control" id="mTeamName" placeholder="e.g. Duke">
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <span class="label">Seed (1–16)</span>
+            <input type="number" class="form-control" id="mTeamSeed" min="1" max="16" placeholder="3">
+          </div>
+          <div class="col-6">
+            <span class="label">Region</span>
+            <select class="form-select" id="mTeamRegion">
+              <option>East</option><option>West</option><option>South</option><option>Midwest</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <span class="label">Custom Championship Win % <small class="text-muted fw-normal">(optional — overrides seed model)</small></span>
+          <div class="input-group input-group-sm">
+            <input type="number" class="form-control" id="mTeamWinProb" min="0" max="100" step="0.1" placeholder="Leave blank to use seed-based model">
+            <span class="input-group-text" style="background:var(--mid);border-color:var(--border);color:var(--muted);">%</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-top-0">
+        <button class="btn btn-ghost" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-orange" onclick="confirmAddTeam()"><i class="bi bi-plus me-1"></i>Add</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS MODAL ══════════════════════════════════════════════════════ -->
+<div class="modal fade" id="settingsModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-bottom-0">
+        <h5 class="modal-title"><i class="bi bi-gear me-2"></i>Settings &amp; Rules</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="insight-box mb-4">
+          <strong>Pool rules modeled:</strong>
+          <ul class="mb-0 mt-2">
+            <li>Each player is <strong>assigned teams</strong> — you don't choose games.</li>
+            <li>Your team covers as <strong>favorite</strong> → you <strong>keep</strong> that team.</li>
+            <li>Your team covers as <strong>underdog</strong> → you <strong>capture the favorite</strong>
+                (the team that won the game and advances).</li>
+            <li>Special case: underdog wins outright (upset) → you keep <strong>your team</strong>
+                (they ARE the winner now).</li>
+            <li>Team <strong>doesn't cover</strong> → slot eliminated.</li>
+          </ul>
+        </div>
+        <hr>
+        <span class="label text-danger">Danger Zone</span>
+        <button class="btn btn-sm btn-outline-danger w-100 mt-2" onclick="resetAll()">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>Reset to Default State
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let state = {{ state | tojson }};
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  applyStateToUI();
+  autoAnalyze();
+});
+
+function applyStateToUI() {
+  const r = state.pool.current_round || 'R32';
+  document.getElementById('selRound').value   = r;
+  document.getElementById('inpPoolSize').value = state.pool.pool_size  || 20;
+  document.getElementById('inpEntryFee').value = state.pool.entry_fee  || 1500;
+  document.getElementById('inpPrize1').value   = (state.pool.prizes||[])[0] || 14000;
+  document.getElementById('inpPrize2').value   = (state.pool.prizes||[])[1] || 7000;
+  document.getElementById('inpPrize3').value   = (state.pool.prizes||[])[2] || 1500;
+  updateRoundBadge();
+  renderPortfolio();
+  renderMatchups();
+  renderHistory();
+}
+
+// ── Portfolio ──────────────────────────────────────────────────────────────────
+function renderPortfolio() {
+  const body = document.getElementById('portfolioBody');
+  if (!state.portfolio.length) {
+    body.innerHTML = '<div class="text-center text-muted py-3 small">No teams. Add teams above.</div>';
+    return;
+  }
+  body.innerHTML = state.portfolio.map((t, i) => `
+    <div class="d-flex align-items-center justify-content-between p-2 mb-2 rounded portfolio-row">
+      <div class="d-flex align-items-center gap-2">
+        <span class="seed-badge">${t.seed}</span>
+        <div>
+          <div class="team-name">${esc(t.name)}</div>
+          <div class="team-region">${esc(t.region||'')}</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        ${t.custom_win_prob!=null?`<span class="badge bg-info text-dark" style="font-size:.65rem;">custom ${(t.custom_win_prob*100).toFixed(1)}%</span>`:''}
+        <button class="btn btn-sm btn-ghost py-0 px-1" onclick="removeTeam(${i})"><i class="bi bi-x-lg" style="font-size:.7rem;"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+function showAddTeamModal() {
+  ['mTeamName','mTeamSeed','mTeamWinProb'].forEach(id => document.getElementById(id).value = '');
+  new bootstrap.Modal(document.getElementById('addTeamModal')).show();
+}
+
+function confirmAddTeam() {
+  const name = document.getElementById('mTeamName').value.trim();
+  if (!name) { showToast('Enter a team name.', 'danger'); return; }
+  const seed    = parseInt(document.getElementById('mTeamSeed').value) || 8;
+  const region  = document.getElementById('mTeamRegion').value;
+  const wpRaw   = document.getElementById('mTeamWinProb').value;
+  const winProb = wpRaw !== '' ? parseFloat(wpRaw)/100 : null;
+  state.portfolio.push({ name, seed, region, custom_win_prob: winProb });
+  // Sync matchups — add a blank matchup for the new team
+  state.matchups = syncMatchups();
+  bootstrap.Modal.getInstance(document.getElementById('addTeamModal')).hide();
+  renderPortfolio();
+  renderMatchups();
+  persistState();
+  autoAnalyze();
+}
+
+function removeTeam(idx) {
+  state.portfolio.splice(idx, 1);
+  state.matchups = syncMatchups();
+  renderPortfolio();
+  renderMatchups();
+  persistState();
+  autoAnalyze();
+}
+
+// Keep matchups in sync with portfolio (1 matchup per team)
+function syncMatchups() {
+  return state.portfolio.map((team, i) => {
+    const existing = (state.matchups || []).find(m => m.my_team?.name === team.name);
+    return existing || {
+      matchup_id: 'mu_' + i + '_' + Date.now(),
+      my_team:  { name: team.name, seed: team.seed },
+      opponent: { name: '', seed: 8 },
+      spread:   null,
+    };
+  });
+}
+
+// ── Matchups ──────────────────────────────────────────────────────────────────
+function renderMatchups() {
+  const container = document.getElementById('matchupsContainer');
+  const empty     = document.getElementById('matchupsEmpty');
+
+  if (!state.portfolio.length) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Ensure matchups are synced
+  if (!state.matchups || state.matchups.length !== state.portfolio.length) {
+    state.matchups = syncMatchups();
+  }
+
+  container.innerHTML = state.matchups.map((m, i) => {
+    const team   = state.portfolio[i] || {};
+    const spread = m.spread;
+    const hasSpread = spread !== null && spread !== '' && !isNaN(parseFloat(spread));
+    const isFav    = hasSpread && parseFloat(spread) <= 0;
+    const isdog    = hasSpread && parseFloat(spread) > 0;
+    const absS     = hasSpread ? Math.abs(parseFloat(spread)) : 0;
+
+    return `
+    <div class="matchup-card ${hasSpread ? 'highlighted' : ''}">
+      <div class="d-flex align-items-center gap-2 mb-3">
+        <span class="seed-badge">${team.seed||'?'}</span>
+        <span class="matchup-team-name">${esc(team.name||'My Team')}</span>
+        ${hasSpread ? (isFav
+          ? `<span class="fav-pill">FAVORITE -${absS}</span>`
+          : `<span class="dog-pill">UNDERDOG +${absS}</span>`) : ''}
+      </div>
+      <div class="row g-2 align-items-end">
+        <div class="col-5">
+          <span class="label">Opponent Name</span>
+          <input type="text" class="form-control form-control-sm"
+            value="${esc(m.opponent?.name||'')}"
+            oninput="updateMatchup(${i},'opp_name',this.value)"
+            placeholder="e.g. UNC">
+        </div>
+        <div class="col-2">
+          <span class="label">Opp Seed</span>
+          <input type="number" class="form-control form-control-sm" min="1" max="16"
+            value="${m.opponent?.seed||''}"
+            oninput="updateMatchup(${i},'opp_seed',this.value)"
+            placeholder="1">
+        </div>
+        <div class="col-5">
+          <span class="label">Spread (your team's line)</span>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text" style="background:var(--mid);border-color:var(--border);color:var(--muted);">${esc(team.name?.split(' ')[0]||'Team')}</span>
+            <input type="number" class="form-control form-control-sm" step="0.5"
+              value="${spread ?? ''}"
+              oninput="updateMatchup(${i},'spread',this.value)"
+              placeholder="-5.5 or +7">
+          </div>
+        </div>
+      </div>
+      ${hasSpread && m.opponent?.name ? `
+      <div class="mt-2 small" style="color:var(--muted);">
+        ${isFav
+          ? `<i class="bi bi-shield-fill-check me-1" style="color:var(--green);"></i><span style="color:var(--text);">${esc(team.name)}</span> favored by ${absS} — cover → keep them`
+          : `<i class="bi bi-arrow-up-circle-fill me-1" style="color:var(--yellow);"></i><span style="color:var(--text);">${esc(team.name)}</span> underdog by ${absS} — cover → likely capture <span style="color:var(--text);">${esc(m.opponent?.name)}</span>`}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function updateMatchup(idx, field, value) {
+  if (!state.matchups[idx]) return;
+  const m = state.matchups[idx];
+  if (field === 'opp_name') m.opponent = { ...(m.opponent||{}), name: value };
+  if (field === 'opp_seed') m.opponent = { ...(m.opponent||{}), seed: parseInt(value)||8 };
+  if (field === 'spread')   m.spread   = value === '' ? null : parseFloat(value);
+  // Only re-render for spread changes (updates the fav/dog pill display).
+  // Name and seed changes just update state silently so the input keeps focus.
+  if (field === 'spread') renderMatchups();
+  autoAnalyze();
+}
+
+// ── Analysis ──────────────────────────────────────────────────────────────────
+let debounceTimer;
+function autoAnalyze() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(analyze, 450);
+}
+
+function collectForm() {
+  state.pool.current_round = document.getElementById('selRound').value;
+  state.pool.pool_size     = parseInt(document.getElementById('inpPoolSize').value) || 20;
+  state.pool.entry_fee     = parseInt(document.getElementById('inpEntryFee').value) || 1500;
+  state.pool.prizes = [
+    parseInt(document.getElementById('inpPrize1').value) || 14000,
+    parseInt(document.getElementById('inpPrize2').value) || 7000,
+    parseInt(document.getElementById('inpPrize3').value) || 1500,
+  ];
+}
+
+async function saveAndAnalyze() {
+  collectForm();
+  await persistState();
+  await analyze();
+}
+
+async function analyze() {
+  collectForm();
+  const validMatchups = (state.matchups||[]).filter(m =>
+    m.my_team?.name && m.opponent?.name && m.spread !== null && !isNaN(m.spread)
+  );
+
+  if (!state.portfolio.length) return;
+
+  const hedgePct  = (parseInt(document.getElementById('hedgeSlider')?.value) || 100) / 100;
+  const hedgeOdds = parseInt(document.getElementById('hedgeOdds')?.value) || -110;
+
+  try {
+    const resp = await fetch('/api/analyze', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ ...state, matchups: validMatchups, hedge_pct: hedgePct, hedge_odds: hedgeOdds }),
+    });
+    const data = await resp.json();
+    renderResults(data);
+    renderHedge(data.hedge);
+    renderPortfolioStats(data.portfolio);
+    updateRoundBadge();
+  } catch(e) { console.error(e); }
+}
+
+// ── Render Results ─────────────────────────────────────────────────────────────
+function renderResults(data) {
+  const section = document.getElementById('resultsSection');
+  const container = document.getElementById('resultsContainer');
+  const analysis = data.analysis || [];
+
+  if (!analysis.length) { section.style.display='none'; return; }
+  section.style.display = 'block';
+
+  const maxEV = Math.max(...analysis.map(a => a.slot_ev), 1);
+
+  container.innerHTML = analysis.map((a, rank) => {
+    const sp = a.probs;
+    const pKeep    = +(sp.p_keep_my_team   * 100).toFixed(1);
+    const pCapture = +(sp.p_capture_fav    * 100).toFixed(1);
+    const pUpset   = +(sp.p_upset_keep_me  * 100).toFixed(1);
+    const pNone    = +(sp.p_no_cover       * 100).toFixed(1);
+
+    const barW = Math.round(a.slot_ev / maxEV * 100);
+    const rankClass = rank === 0 ? 'rank-1' : rank === 1 ? 'rank-2' : '';
+
+    // Which scenarios are non-zero
+    const scenarios = [];
+    if (a.i_am_fav) {
+      scenarios.push({ label:`Keep ${esc(a.my_team.name)}`, pct: pKeep, cls:'fill-green',
+        ev: a.ev_scenarios.keep, desc:`Cover as ${+Math.abs(a.spread)}-pt favorite` });
+    } else {
+      if (pCapture > 0)
+        scenarios.push({ label:`Capture ${esc(a.opponent.name)}`, pct: pCapture, cls:'fill-green',
+          ev: a.ev_scenarios.capture, desc:`Underdog covers, ${esc(a.opponent.name)} wins game` });
+      if (pUpset > 0)
+        scenarios.push({ label:`Keep ${esc(a.my_team.name)} (upset)`, pct: pUpset, cls:'fill-yellow',
+          ev: a.ev_scenarios.upset, desc:`${esc(a.my_team.name)} wins outright` });
+    }
+    scenarios.push({ label:`Slot eliminated`, pct: pNone, cls:'fill-muted', ev: 0,
+      desc:`${esc(a.my_team.name)} does not cover` });
+
+    return `
+    <div class="card mb-4 result-card ${rankClass}">
+      <div class="card-body p-4">
+
+        <!-- Header -->
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="chip"><span class="seed-badge" style="width:20px;height:20px;font-size:.6rem;">${a.my_team.seed}</span>${esc(a.my_team.name)}</span>
+              <span style="color:var(--muted);font-size:.8rem;">vs</span>
+              <span class="chip"><span class="seed-badge" style="width:20px;height:20px;font-size:.6rem;background:var(--border)">${a.opponent.seed}</span>${esc(a.opponent.name)}</span>
+            </div>
+            <div>${a.i_am_fav
+              ? `<span class="fav-pill">${esc(a.my_team.name)} -${a.abs_spread} FAVORITE</span>`
+              : `<span class="dog-pill">${esc(a.my_team.name)} +${a.abs_spread} UNDERDOG</span>`}
+            </div>
+          </div>
+          <div class="text-end">
+            <div class="label mb-1">Slot Expected Value</div>
+            <div class="ev-big text-warning">$${fmtN(a.slot_ev)}</div>
+            <div style="font-size:.75rem;color:var(--muted);">best case: $${fmtN(a.best_case_ev)} at ${a.best_case_pct}%</div>
+          </div>
+        </div>
+
+        <!-- EV progress -->
+        <div class="progress mb-4" style="height:8px;">
+          <div class="progress-bar bg-warning" style="width:${barW}%"></div>
+        </div>
+
+        <!-- Two-column: scenarios + team values -->
+        <div class="row g-4">
+
+          <!-- Scenarios -->
+          <div class="col-md-7">
+            <div class="label mb-2">Probability Scenarios</div>
+            ${scenarios.map(s => `
+            <div class="scenario-row">
+              <div style="width:195px;flex-shrink:0;">
+                <div style="font-size:.82rem;font-weight:600;color:var(--bright);">${s.label}</div>
+                <div style="font-size:.7rem;color:var(--muted);">${s.desc}</div>
+              </div>
+              <div class="scenario-bar">
+                <div class="scenario-fill ${s.cls}" style="width:${s.pct}%"></div>
+              </div>
+              <div style="width:36px;text-align:right;font-size:.78rem;font-weight:700;">${s.pct}%</div>
+              <div style="width:52px;text-align:right;font-size:.78rem;color:var(--muted);">$${fmtN(s.ev)}</div>
+            </div>`).join('')}
+          </div>
+
+          <!-- Team values -->
+          <div class="col-md-5">
+            <div class="label mb-2">Team Championship Value</div>
+            ${renderTeamValueBlock(a.my_team, a.my_val_next, true)}
+            <div class="mt-2">
+            ${renderTeamValueBlock(a.opponent, a.opp_val_next, false)}
+            </div>
+          </div>
+        </div>
+
+        <!-- Insight -->
+        <div class="insight-box mt-3">
+          <i class="bi bi-lightbulb-fill me-2 text-warning"></i>${a.insight}
+        </div>
+
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTeamValueBlock(team, valNext, isMyTeam) {
+  if (!team || !valNext) return '';
+  return `
+  <div class="p-2 rounded" style="background:rgba(255,255,255,.04);">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-2">
+        <span class="seed-badge" style="width:18px;height:18px;font-size:.58rem;${!isMyTeam?'background:var(--border)':''}">${team.seed}</span>
+        <span style="font-size:.8rem;font-weight:600;color:var(--bright);">${esc(team.name)}</span>
+        ${isMyTeam ? '<span class="badge bg-warning text-dark" style="font-size:.6rem;">MINE</span>' : ''}
+      </div>
+      <span class="ev-med text-${isMyTeam?'warning':'muted'}">$${fmtN(valNext.ev)}</span>
+    </div>
+    <div class="mt-1" style="font-size:.7rem;color:var(--muted);">
+      Win: ${pct(valNext.p_win_champ)} &nbsp;|&nbsp;
+      F4: ${pct(valNext.p_reach_f4)} &nbsp;|&nbsp;
+      NCG: ${pct(valNext.p_reach_ncg)}
+    </div>
+  </div>`;
+}
+
+function renderPortfolioStats(port) {
+  if (!port) return;
+  document.getElementById('statEV').textContent    = '$' + fmtN(port.total_ev);
+  document.getElementById('statChamp').textContent = (port.total_win_prob*100).toFixed(2) + '%';
+  // Rough pool win estimate
+  const poolWin = Math.min(99, port.total_win_prob * port.pool_size * 100);
+  document.getElementById('statPool').textContent  = poolWin.toFixed(1) + '%';
+}
+
+// ── Hedge ─────────────────────────────────────────────────────────────────────
+function onHedgeSliderChange() {
+  const val = document.getElementById('hedgeSlider').value;
+  document.getElementById('hedgePctLabel').textContent = val + '% hedge';
+  autoAnalyze();
+}
+
+function onHedgeOddsChange() {
+  const odds = parseInt(document.getElementById('hedgeOdds').value) || -110;
+  const pr = odds < 0 ? (100 / Math.abs(odds)) : (odds / 100);
+  document.getElementById('payoutRatioDisplay').textContent = pr.toFixed(3) + 'x';
+  autoAnalyze();
+}
+
+function renderHedge(hedge) {
+  const section = document.getElementById('hedgeSection');
+  if (!hedge || !hedge.scenarios?.length) { section.style.display='none'; return; }
+  section.style.display = 'block';
+
+  // Update payout ratio display
+  document.getElementById('payoutRatioDisplay').textContent = hedge.payout_ratio.toFixed(3) + 'x';
+
+  // ── Recommended Bets table ──
+  const betsBody = document.getElementById('hedgeBetsBody');
+  betsBody.innerHTML = `
+    <table class="table table-dark mb-0" style="font-size:.88rem;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border);">
+          <th style="color:var(--muted);font-weight:600;">Game</th>
+          <th style="color:var(--muted);font-weight:600;">Hedge Bet</th>
+          <th class="text-end" style="color:var(--muted);font-weight:600;">Marginal Value</th>
+          <th class="text-end" style="color:var(--bright);font-weight:700;">Bet Amount</th>
+          <th class="text-end" style="color:var(--muted);font-weight:600;">Potential Win</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${hedge.hedge_bets.map(hb => `
+        <tr>
+          <td style="color:var(--text);">${esc(hb.game_label)}</td>
+          <td>
+            <span class="dog-pill">${esc(hb.hedge_line)}</span>
+          </td>
+          <td class="text-end" style="color:var(--muted);">$${fmtN(hb.marginal_value)}</td>
+          <td class="text-end">
+            <span class="fw-bold" style="color:var(--bright);font-size:1rem;">$${fmtN(hb.bet_amount)}</span>
+          </td>
+          <td class="text-end" style="color:var(--green);">+$${fmtN(hb.potential_win)}</td>
+        </tr>`).join('')}
+        <tr style="border-top:2px solid var(--border);">
+          <td colspan="3" class="text-end fw-bold" style="color:var(--muted);">Total Outlay:</td>
+          <td class="text-end fw-bold" style="color:var(--yellow);font-size:1rem;">$${fmtN(hedge.total_outlay)}</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>`;
+
+  // ── Scenario Matrix ──
+  const tbody = document.getElementById('scenarioTableBody');
+  tbody.innerHTML = hedge.scenarios.map((s, idx) => {
+    const label = s.games.map(g => g.covers
+      ? `<span style="color:var(--green);">${esc(g.result)}</span>`
+      : `<span style="color:var(--red);">${esc(g.result)}</span>`
+    ).join(' + ');
+    const pctStr = (s.probability * 100).toFixed(1) + '%';
+    const unhClass = s.net_unhedged >= 0 ? 'color:var(--green)' : 'color:var(--red)';
+    const hedClass = s.net_hedged >= 0 ? 'color:var(--green)' : 'color:var(--red)';
+    const hpnlClass = s.hedge_pnl >= 0 ? 'color:var(--green)' : 'color:var(--red)';
+
+    return `
+    <tr style="border-bottom:1px solid rgba(55,65,81,.5);">
+      <td>${label}</td>
+      <td style="color:var(--muted);">${pctStr}</td>
+      <td class="text-end" style="color:var(--text);">$${fmtN(s.portfolio_val)}</td>
+      <td class="text-end" style="${unhClass};">${s.net_unhedged >= 0 ? '+' : ''}$${fmtN(s.net_unhedged)}</td>
+      <td class="text-end" style="${hpnlClass};">${s.hedge_pnl >= 0 ? '+' : ''}$${fmtN(s.hedge_pnl)}</td>
+      <td class="text-end fw-bold" style="${hedClass};">${s.net_hedged >= 0 ? '+' : ''}$${fmtN(s.net_hedged)}</td>
+    </tr>`;
+  }).join('');
+
+  // ── Summary ──
+  const sm = hedge.summary;
+  document.getElementById('sumBestUnh').textContent  = pnlStr(sm.best_unhedged);
+  document.getElementById('sumWorstUnh').textContent = pnlStr(sm.worst_unhedged);
+  document.getElementById('sumBestH').textContent    = pnlStr(sm.best_hedged);
+  document.getElementById('sumWorstH').textContent   = pnlStr(sm.worst_hedged);
+  document.getElementById('sumEVUnh').textContent    = pnlStr(sm.ev_unhedged);
+  document.getElementById('sumEVH').textContent      = pnlStr(sm.ev_hedged);
+
+  // Color the worst hedged
+  const wh = document.getElementById('sumWorstH');
+  wh.style.color = sm.worst_hedged >= 0 ? 'var(--green)' : 'var(--yellow)';
+
+  // Insight text
+  const insightEl = document.getElementById('hedgeInsight');
+  const hedgePctVal = parseInt(document.getElementById('hedgeSlider').value);
+  if (hedgePctVal === 0) {
+    insightEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2 text-yellow"></i>
+      <strong>No hedge:</strong> You're riding the full variance. Best case <strong>${pnlStr(sm.best_unhedged)}</strong>,
+      worst case <strong>${pnlStr(sm.worst_unhedged)}</strong>. High risk, high reward.`;
+  } else if (sm.worst_hedged >= 0) {
+    insightEl.innerHTML = `<i class="bi bi-check-circle-fill me-2 text-success"></i>
+      <strong>Guaranteed profit!</strong> At ${hedgePctVal}% hedge with $${fmtN(hedge.total_outlay)} in bets,
+      your worst-case outcome is <strong>${pnlStr(sm.worst_hedged)}</strong> profit regardless of game results.
+      You've locked in a positive return on your $${fmtN(hedge.entry_fee)} entry.`;
+  } else if (sm.worst_hedged > sm.worst_unhedged) {
+    const improvement = sm.worst_hedged - sm.worst_unhedged;
+    insightEl.innerHTML = `<i class="bi bi-info-circle-fill me-2 text-info"></i>
+      <strong>Partial protection:</strong> Hedging improves your worst case by <strong>$${fmtN(improvement)}</strong>
+      (from ${pnlStr(sm.worst_unhedged)} to ${pnlStr(sm.worst_hedged)}).
+      Try adjusting the slider to find the sweet spot between protection and upside.
+      Your EV drops from ${pnlStr(sm.ev_unhedged)} to ${pnlStr(sm.ev_hedged)} due to vig.`;
+  } else {
+    insightEl.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>
+      <strong>Hedge reduces variance</strong> but EV drops from ${pnlStr(sm.ev_unhedged)} to ${pnlStr(sm.ev_hedged)}
+      due to the vig on bets. Your position may not have enough value to hedge profitably at current odds.`;
+  }
+}
+
+function pnlStr(val) {
+  const v = Math.round(+val);
+  return (v >= 0 ? '+$' : '-$') + Math.abs(v).toLocaleString('en-US');
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+function renderHistory() {
+  const body  = document.getElementById('historyBody');
+  const empty = document.getElementById('historyEmpty');
+  const hist  = (state.history||[]).slice().reverse();
+  if (!hist.length) { empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  body.innerHTML = hist.map(h => `
+    <div class="history-item">
+      <div class="label mb-1">${esc(h.round_label||h.round)}</div>
+      <div class="d-flex flex-wrap gap-1 mb-1">
+        ${(h.portfolio_before||[]).map(t=>
+          `<span class="chip" style="font-size:.72rem;">
+            <span class="seed-badge" style="width:16px;height:16px;font-size:.55rem;">${t.seed}</span>
+            ${esc(t.name)}</span>`).join('')}
+      </div>
+      <div style="font-size:.72rem;color:var(--muted);">→ After:</div>
+      <div class="d-flex flex-wrap gap-1 mt-1">
+        ${(h.portfolio_after||[]).map(t=>
+          `<span class="chip" style="font-size:.72rem;background:rgba(34,197,94,.12);">
+            <span class="seed-badge" style="width:16px;height:16px;font-size:.55rem;">${t.seed}</span>
+            ${esc(t.name)}</span>`).join('')}
+      </div>
+      ${h.notes ? `<div class="mt-1" style="font-size:.7rem;color:var(--muted);">${esc(h.notes)}</div>` : ''}
+    </div>`).join('');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function onRoundChange() {
+  state.pool.current_round = document.getElementById('selRound').value;
+  updateRoundBadge();
+  autoAnalyze();
+}
+
+function updateRoundBadge() {
+  const sel = document.getElementById('selRound');
+  const txt = sel.options[sel.selectedIndex]?.text || '';
+  document.getElementById('roundBadge').textContent = txt;
+}
+
+async function persistState() {
+  await fetch('/api/state', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(state),
+  });
+}
+
+function openSettings() { new bootstrap.Modal(document.getElementById('settingsModal')).show(); }
+
+async function resetAll() {
+  if (!confirm('Reset everything to the default starting state?')) return;
+  await fetch('/api/reset', { method:'POST' });
+  const resp = await fetch('/api/state');
+  state = await resp.json();
+  applyStateToUI();
+  document.getElementById('resultsSection').style.display = 'none';
+  bootstrap.Modal.getInstance(document.getElementById('settingsModal')).hide();
+  showToast('Reset to defaults.', 'secondary');
+}
+
+function showToast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.className = `toast align-items-center text-white border-0 bg-${type}`;
+  document.getElementById('toastMsg').textContent = msg;
+  new bootstrap.Toast(el, { delay:2500 }).show();
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtN(n){ return Math.round(+n).toLocaleString('en-US'); }
+function pct(p){ return ((+p)*100).toFixed(2)+'%'; }
+</script>
+</body>
+</html>
