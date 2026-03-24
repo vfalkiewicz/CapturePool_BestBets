@@ -515,9 +515,9 @@ function renderMatchups() {
       <div class="d-flex align-items-center gap-2 mb-3">
         <span class="seed-badge">${team.seed||'?'}</span>
         <span class="matchup-team-name">${esc(team.name||'My Team')}</span>
-        ${hasSpread ? (isFav
+        <span id="spread-pill-${i}">${hasSpread ? (isFav
           ? `<span class="fav-pill">FAVORITE -${absS}</span>`
-          : `<span class="dog-pill">UNDERDOG +${absS}</span>`) : ''}
+          : `<span class="dog-pill">UNDERDOG +${absS}</span>`) : ''}</span>
       </div>
       <div class="row g-2 align-items-end">
         <div class="col-5">
@@ -538,7 +538,8 @@ function renderMatchups() {
           <span class="label">Spread (your team's line)</span>
           <div class="input-group input-group-sm">
             <span class="input-group-text" style="background:var(--mid);border-color:var(--border);color:var(--muted);">${esc(team.name?.split(' ')[0]||'Team')}</span>
-            <input type="number" class="form-control form-control-sm" step="0.5"
+            <input type="number" class="form-control form-control-sm" step="any" inputmode="decimal"
+              id="spread-input-${i}"
               value="${spread ?? ''}"
               oninput="updateMatchup(${i},'spread',this.value)"
               placeholder="-5.5 or +7">
@@ -561,9 +562,19 @@ function updateMatchup(idx, field, value) {
   if (field === 'opp_name') m.opponent = { ...(m.opponent||{}), name: value };
   if (field === 'opp_seed') m.opponent = { ...(m.opponent||{}), seed: parseInt(value)||8 };
   if (field === 'spread')   m.spread   = value === '' ? null : parseFloat(value);
-  // Only re-render for spread changes (updates the fav/dog pill display).
-  // Name and seed changes just update state silently so the input keeps focus.
-  if (field === 'spread') renderMatchups();
+  // Update fav/dog pill in-place instead of re-rendering (which would steal focus).
+  if (field === 'spread') {
+    const pill = document.getElementById('spread-pill-' + idx);
+    if (pill) {
+      const s = m.spread;
+      const hasS = s != null && !isNaN(s);
+      const absS = hasS ? Math.abs(s).toFixed(1) : '';
+      const isFav = s < 0;
+      pill.innerHTML = hasS ? (isFav
+        ? `<span class="fav-pill">FAVORITE -${absS}</span>`
+        : `<span class="dog-pill">UNDERDOG +${absS}</span>`) : '';
+    }
+  }
   autoAnalyze();
 }
 
